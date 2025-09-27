@@ -1,0 +1,30 @@
+{
+  "accountAssociation": {
+    "header": "",
+    "payload": "",
+    "signature": ""
+  },
+  "frame": {
+    "version": "1",
+    "name": "ChronoDraw",
+    "subtitle": "Built with Zara",
+    "description": "ChronoDraw is a Base Mini App built with Zara.",
+    "iconUrl": "https://0co.to/images/zara-2.png",
+    "homeUrl": "https://b033b839d89d41b79b693d26ec66cd21-ejo4.vercel.app",
+    "splashImageUrl": "https://b033b839d89d41b79b693d26ec66cd21-ejo4.vercel.app/splash.png",
+    "splashBackgroundColor": "#000000",
+    "heroImageUrl": "https://b033b839d89d41b79b693d26ec66cd21-ejo4.vercel.app/image.png",
+    "tagline": "ChronoDraw",
+    "screenshotUrls": [
+      "https://b033b839d89d41b79b693d26ec66cd21-ejo4.vercel.app/screenshot.png",
+      "https://b033b839d89d41b79b693d26ec66cd21-ejo4.vercel.app/screenshot.png"
+    ],
+    "primaryCategory": "social",
+    "tags": [
+      "base",
+      "miniapp",
+      "onchainkit"
+    ],
+    "webhookUrl": "https://b033b839d89d41b79b693d26ec66cd21-ejo4.vercel.app/api/webhook"
+  }
+}
