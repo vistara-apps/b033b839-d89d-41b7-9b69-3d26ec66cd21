@@ -6,7 +6,6 @@ import { AppHeader } from './components/AppHeader';
 import { DrawCard } from './components/DrawCard';
 import { StatsOverview } from './components/StatsOverview';
 import { CreateDrawModal } from './components/CreateDrawModal';
-import { MOCK_DRAWS, MOCK_STATS } from '@/lib/constants';
 import { Draw, DrawStats } from '@/lib/types';
 
 export default function HomePage() {
@@ -17,14 +16,44 @@ export default function HomePage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'upcoming' | 'completed'>('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Simulate loading data
+  // Load data from API
   useEffect(() => {
     const loadData = async () => {
       setIsLoading(true);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setDraws(MOCK_DRAWS);
-      setIsLoading(false);
+      try {
+        const response = await fetch('/api/draws');
+        if (response.ok) {
+          const data = await response.json();
+          setDraws(data.draws);
+          setStats({
+            totalDraws: data.total,
+            activeDraws: data.draws.filter((d: Draw) => d.status === 'active').length,
+            totalPrizePool: data.draws.reduce((sum: number, d: Draw) => sum + parseFloat(d.prizePool), 0).toString(),
+            totalParticipants: data.draws.reduce((sum: number, d: Draw) => sum + d.participantCount, 0),
+          });
+        } else {
+          // Fallback to mock data if API fails
+          console.warn('API call failed, using mock data');
+          setDraws([]);
+          setStats({
+            totalDraws: 0,
+            activeDraws: 0,
+            totalPrizePool: '0',
+            totalParticipants: 0,
+          });
+        }
+      } catch (error) {
+        console.error('Error loading data:', error);
+        setDraws([]);
+        setStats({
+          totalDraws: 0,
+          activeDraws: 0,
+          totalPrizePool: '0',
+          totalParticipants: 0,
+        });
+      } finally {
+        setIsLoading(false);
+      }
     };
 
     loadData();
@@ -38,36 +67,78 @@ export default function HomePage() {
     return matchesSearch && matchesStatus;
   });
 
-  const handleCreateDraw = (drawData: any) => {
-    const newDraw: Draw = {
-      drawId: Date.now().toString(),
-      organizerWalletAddress: '0x1234...5678', // Would come from wallet
-      title: drawData.title,
-      description: drawData.description,
-      prizePool: drawData.prizePool,
-      entryFee: drawData.entryFee,
-      maxEntries: parseInt(drawData.maxEntries),
-      startTime: new Date(),
-      endTime: new Date(`${drawData.endDate}T${drawData.endTime}`),
-      status: 'upcoming',
-      verificationRequirements: drawData.verificationRequirements,
-      participantCount: 0,
-    };
+  const handleCreateDraw = async (drawData: any) => {
+    try {
+      const response = await fetch('/api/create-draw', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...drawData,
+          organizerAddress: '0x1234...5678', // Would come from connected wallet
+        }),
+      });
 
-    setDraws(prev => [newDraw, ...prev]);
-    setStats(prev => ({
-      ...prev,
-      totalDraws: prev.totalDraws + 1,
-    }));
+      if (response.ok) {
+        const result = await response.json();
+        // Refresh the draws list
+        const drawsResponse = await fetch('/api/draws');
+        if (drawsResponse.ok) {
+          const data = await drawsResponse.json();
+          setDraws(data.draws);
+          setStats({
+            totalDraws: data.total,
+            activeDraws: data.draws.filter((d: Draw) => d.status === 'active').length,
+            totalPrizePool: data.draws.reduce((sum: number, d: Draw) => sum + parseFloat(d.prizePool), 0).toString(),
+            totalParticipants: data.draws.reduce((sum: number, d: Draw) => sum + d.participantCount, 0),
+          });
+        }
+      } else {
+        const error = await response.json();
+        console.error('Failed to create draw:', error);
+        alert('Failed to create draw: ' + error.error);
+      }
+    } catch (error) {
+      console.error('Error creating draw:', error);
+      alert('Error creating draw');
+    }
   };
 
-  const handleEnterDraw = (drawId: string) => {
-    // Simulate entering a draw
-    setDraws(prev => prev.map(draw => 
-      draw.drawId === drawId 
-        ? { ...draw, participantCount: draw.participantCount + 1 }
-        : draw
-    ));
+  const handleEnterDraw = async (drawId: string) => {
+    try {
+      const draw = draws.find(d => d.drawId.toString() === drawId);
+      if (!draw) return;
+
+      const response = await fetch('/api/enter-draw', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          drawId: parseInt(drawId),
+          entryFee: draw.entryFee,
+          participantAddress: '0x5678...9abc', // Would come from connected wallet
+          didToken: '0x0000000000000000000000000000000000000000000000000000000000000000', // Mock DID token
+        }),
+      });
+
+      if (response.ok) {
+        // Refresh the draws list
+        const drawsResponse = await fetch('/api/draws');
+        if (drawsResponse.ok) {
+          const data = await drawsResponse.json();
+          setDraws(data.draws);
+        }
+      } else {
+        const error = await response.json();
+        console.error('Failed to enter draw:', error);
+        alert('Failed to enter draw: ' + error.error);
+      }
+    } catch (error) {
+      console.error('Error entering draw:', error);
+      alert('Error entering draw');
+    }
   };
 
   const handleViewDraw = (drawId: string) => {
